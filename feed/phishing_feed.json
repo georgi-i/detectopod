@@ -4150,5 +4150,43 @@
       "confidence": 95,
       "decision": "BLOCK"
     }
+  },
+  {
+    "domain": "ooimei.casa/mvr.bg/bg/",
+    "score": 100,
+    "detected_at": "2026-12-01T01:35:50.113262",
+    "source": "urlscan.io-path",
+    "keywords": [
+      "mvr.bg"
+    ],
+    "evidence_url": "https://ooimei.casa/mvr.bg/bg",
+    "llm_analysis": {
+      "analysis": "Official domain mvr.bg used as a folder in the URL path: https://ooimei.casa/mvr.bg/bg",
+      "model": "rule-based",
+      "timestamp": "2026-12-01T01:35:50.113272",
+      "threat_level": "HIGH",
+      "confidence": 90,
+      "decision": "BLOCK",
+      "rule": "brand-domain-in-path"
+    }
+  },
+  {
+    "domain": "idbbgf.cc/mvr.bg/bg/",
+    "score": 100,
+    "detected_at": "2026-12-01T01:35:50.113333",
+    "source": "urlscan.io-path",
+    "keywords": [
+      "mvr.bg"
+    ],
+    "evidence_url": "https://idbbgf.cc/mvr.bg/bg/",
+    "llm_analysis": {
+      "analysis": "Official domain mvr.bg used as a folder in the URL path: https://idbbgf.cc/mvr.bg/bg/",
+      "model": "rule-based",
+      "timestamp": "2026-12-01T01:35:50.113337",
+      "threat_level": "HIGH",
+      "confidence": 90,
+      "decision": "BLOCK",
+      "rule": "brand-domain-in-path"
+    }
   }
 ]
