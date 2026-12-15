@@ -54,6 +54,7 @@ class ScanEndToEnd(unittest.TestCase):
                 {'domain': d, 'source': 'urlscan.io'} for d in domains]
             detectopod.query_urlscan_recent = lambda **kw: []
             detectopod.query_urlscan_paths = lambda **kw: []
+            detectopod.campaigns.detector_hits = lambda *a, **kw: []
             detectopod.OUTPUT_FILE = feed
             feedlib.FALSE_POSITIVES_FILE = fpf
             detectopod.time.sleep = lambda s: None
@@ -276,6 +277,23 @@ class EurovisionCampaign(unittest.TestCase):
         self.assertFalse(campaigns.is_bg_url('https://x.top/bgpost'))
         self.assertEqual(campaigns.classify('euro-vision.is', 'https://euro-vision.is/bg/'), 'block (name + /bg)')
 
+    def test_strong_signal(self):
+        flagged = {'euro-vision.is': {'https://euro-vision.is/bg/shows/semi-final-1-live'},
+                   'posti-burgas27.com': set(), 'eurovision2027tickets.com': set(),
+                   'biglietti-burgas27.com': set(), 'tickets-burgas27.com': set(), 'burgas-2027-bilet.top': set()}
+        for d, urls in flagged.items():
+            self.assertIsNotNone(campaigns.strong_signal(d, urls), d)
+        self.assertEqual(campaigns.strong_signal('euro-vision.is', {'https://euro-vision.is/bg/x'})[1],
+                         'https://euro-vision.is/bg/x')
+        quiet = {'eurovisionworld.com': {'https://eurovisionworld.com/bg/'},        # allowlisted fan site
+                 'eurovision2027.bg': {'https://eurovision2027.bg/bg/'},            # BNT
+                 'tickets.eurovision.com': set(),                                  # official sale
+                 'eurovision-addict.blogspot.com': {'https://eurovision-addict.blogspot.com/bg/'},
+                 'eurovision-song-reviews.com': set(),                             # name only
+                 'neurovision-tickets.com': set(), 'tickets.bg': set()}            # no Eurovision name
+        for d, urls in quiet.items():
+            self.assertIsNone(campaigns.strong_signal(d, urls), d)
+
     def test_expires(self):
         self.assertTrue(campaigns.is_active(campaigns.datetime.date(2027, 5, 31)))
         self.assertFalse(campaigns.is_active(campaigns.datetime.date(2027, 6, 1)))
@@ -352,7 +370,7 @@ class BrandDomainInPath(unittest.TestCase):
 
 
 class PathHitsInScan(unittest.TestCase):
-    def run_scan(self, hits, dry_run=False):
+    def run_scan(self, hits, dry_run=False, campaign_hits=()):
         tmp = tempfile.mkdtemp()
         feed = os.path.join(tmp, 'phishing_feed.json')
         fpf = os.path.join(tmp, 'false_positives.json')
@@ -361,7 +379,9 @@ class PathHitsInScan(unittest.TestCase):
         with open(fpf, 'w') as f:
             json.dump([{'domain': 'fp.cc'}], f)
         saved = (detectopod.query_urlscan, detectopod.query_urlscan_recent, detectopod.query_urlscan_paths,
-                 detectopod.OUTPUT_FILE, feedlib.FALSE_POSITIVES_FILE, detectopod.time.sleep)
+                 detectopod.OUTPUT_FILE, feedlib.FALSE_POSITIVES_FILE, detectopod.time.sleep,
+                 detectopod.campaigns.detector_hits)
+        detectopod.campaigns.detector_hits = lambda *a, **kw: list(campaign_hits)
         detectopod.query_urlscan = lambda kw, max_results=0: []
         detectopod.query_urlscan_recent = lambda **kw: []
         detectopod.query_urlscan_paths = lambda **kw: hits
@@ -371,7 +391,8 @@ class PathHitsInScan(unittest.TestCase):
             returned = detectopod.scan_domains(sources=['urlscan'], dry_run=dry_run)
         finally:
             (detectopod.query_urlscan, detectopod.query_urlscan_recent, detectopod.query_urlscan_paths,
-             detectopod.OUTPUT_FILE, feedlib.FALSE_POSITIVES_FILE, detectopod.time.sleep) = saved
+             detectopod.OUTPUT_FILE, feedlib.FALSE_POSITIVES_FILE, detectopod.time.sleep,
+             detectopod.campaigns.detector_hits) = saved
         with open(feed) as f:
             return json.load(f), returned
 
@@ -390,6 +411,17 @@ class PathHitsInScan(unittest.TestCase):
         feed, returned = self.run_scan(self.hits, dry_run=True)
         self.assertEqual([e['domain'] for e in feed], ['known.cc'])
         self.assertEqual([e['domain'] for e in returned], ['andoi.cc/mvr.bg/bg/'])
+
+    def test_campaign_hit_is_added_with_campaign_tag(self):
+        hit = {'domain': 'tickets-burgas27.com', 'url': '', 'rule': 'eurovision: ticket word in name',
+               'keywords': ['eurovision'], 'campaign': 'eurovision-2027', 'source': 'urlscan.io-campaign',
+               'analysis': 'eurovision-2027 campaign, eurovision: ticket word in name'}
+        feed, _ = self.run_scan([], campaign_hits=[hit, dict(hit, domain='fp.cc')])
+        added = feed[-1]
+        self.assertEqual([e['domain'] for e in feed], ['known.cc', 'tickets-burgas27.com'])
+        self.assertEqual(added['campaign'], 'eurovision-2027')
+        self.assertEqual(added['llm_analysis']['rule'], 'eurovision: ticket word in name')
+        self.assertEqual(added['llm_analysis']['decision'], 'BLOCK')
 
     def test_entry_with_path_counts_as_its_host(self):
         # second run: the stored 'andoi.cc/mvr.bg/bg/' must not be added again
