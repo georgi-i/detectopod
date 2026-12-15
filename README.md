@@ -30,8 +30,8 @@ Detectopod identifies phishing domains that:
 <!-- STATS_START -->
 ```
 Total Domains Detected: 301
-Last Scan: 2026-12-08 01:42:16 UTC
-Domains Processed: 2,059
+Last Scan: 2026-12-15 09:53:53 UTC
+Domains Processed: 2,144
 Detection Rate: 0.0%
 ```
 <!-- STATS_END -->
