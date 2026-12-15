@@ -256,6 +256,23 @@ de-duplication and `false_positives.json` such an entry counts as its host (`and
 Run the detector with `--dry-run` (or the `dry_run` input of the workflow) to see what would be
 added without writing the feed.
 
+### Temporary Campaign: Eurovision 2027 (Burgas)
+
+`detection/campaigns.py`, active until **2027-05-31**, then it switches itself off. Each run
+searches urlscan.io for Eurovision-themed host names (`eurovision`, `euro-vision`, `evroviziya`,
+`burgas27`, `burgas2027`, `esc2027` ...) and adds a domain only with a **strong signal**:
+
+- a ticket/seat word in the name, in any of the audience's languages (`tickets`, `bilet`,
+  `biglietti`, `posti`, `entradas`, `billets`, `karten` ...), e.g. `tickets-burgas27.com`;
+- the host city and year in the name (`burgas27`, `burgas2027`), e.g. `posti-burgas27.com`;
+- a Bulgarian page (`/bg/`) in the scanned URL, e.g. `euro-vision.is/bg/...`.
+
+A name match alone (fan sites, blogs) is not added. Legitimate sites are allowlisted
+(`eurovision.com` — the only official ticket sale is `eurovision.com/tickets` —,
+`eurovision2027.bg` (BNT), `eurovision.tv`, EBU domains, main fan sites); blog platforms are
+ignored. Entries carry `campaign: eurovision-2027`, so they can be cleaned up together.
+`python detection/campaigns.py --probe` remains a read-only trial that also queries crt.sh.
+
 ### Monitored Platforms
 
 **Suspicious TLDs:**

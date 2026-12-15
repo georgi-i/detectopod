@@ -7,6 +7,7 @@ import requests
 import re
 from urllib.parse import urlparse
 from feedlib import FalsePositives, is_dev_host, normalize_domain
+import campaigns
 
 # Usage: python detectopod.py [--duration SECONDS] [--sources urlscan]
 
@@ -832,8 +833,18 @@ def scan_domains(duration=None, sources=('urlscan',), dry_run=False):
         logging.info(f"Recent submissions: {len(recent_domains)} domains")
 
         path_hits = query_urlscan_paths(days=30)
+
+        # Temporary campaigns (e.g. Eurovision 2027); each one switches itself off.
+        campaign_hits = []
+        if campaigns.is_active():
+            try:
+                campaign_hits = campaigns.detector_hits(requests.Session(), URLSCAN_API_KEY, days=30)
+                logging.info(f"Campaign {campaigns.CAMPAIGN}: {len(campaign_hits)} strong-signal domain(s)")
+            except Exception as e:
+                logging.error(f"Campaign {campaigns.CAMPAIGN} search failed: {e}")
     else:
         path_hits = []
+        campaign_hits = []
 
     # Process all collected domains
     logging.info("=" * 60)
@@ -924,9 +935,10 @@ def scan_domains(duration=None, sources=('urlscan',), dry_run=False):
                 f"Keywords: {', '.join(brand_keywords)}"
             )
 
-    # Brand domain in the URL path (andoi.cc/mvr.bg/bg): the host carries no brand, so the
-    # checks above never see it. The path itself is the evidence, so the verdict is set here.
-    for item in path_hits:
+    # Brand domain in the URL path (andoi.cc/mvr.bg/bg) and campaign hits: the host carries no
+    # monitored brand, so the checks above never see it. The evidence is known, so the verdict
+    # is set here.
+    for item in path_hits + campaign_hits:
         domain = item['domain']
         processed_domains.add(domain)
         if domain in false_positives:
@@ -936,25 +948,30 @@ def scan_domains(duration=None, sources=('urlscan',), dry_run=False):
             continue
         findings_count += 1
         known_domains.add(domain)
-        logging.warning(f"🚨 NEW PHISHING DETECTED (brand domain in path): {domain} | {item['url']}")
-        new_entries.append({
+        rule = item.get('rule', 'brand-domain-in-path')
+        logging.warning(f"🚨 NEW PHISHING DETECTED ({rule}): {domain} | {item['url']}")
+        entry = {
             # full path, not just the host: andoi.cc alone does not show where the clone is
             'domain': item.get('path') or domain,
             'score': 100,
             'detected_at': datetime.datetime.now().isoformat(),
             'source': item['source'],
-            'keywords': [item['brand']],
+            'keywords': item.get('keywords') or [item['brand']],
             'evidence_url': item['url'],
             'llm_analysis': {
-                'analysis': f"Official domain {item['brand']} used as a folder in the URL path: {item['url']}",
+                'analysis': item.get('analysis') or
+                f"Official domain {item['brand']} used as a folder in the URL path: {item['url']}",
                 'model': 'rule-based',
                 'timestamp': datetime.datetime.utcnow().isoformat(),
                 'threat_level': 'HIGH',
                 'confidence': 90,
                 'decision': 'BLOCK',
-                'rule': 'brand-domain-in-path',
+                'rule': rule,
             },
-        })
+        }
+        if item.get('campaign'):
+            entry['campaign'] = item['campaign']
+        new_entries.append(entry)
 
     if dry_run:
         logging.info("=" * 60)

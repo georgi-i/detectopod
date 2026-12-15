@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Temporary campaign: phishing around Eurovision 2027 (Burgas, May 2027).
 
-READ-ONLY for now: collects candidate domains from urlscan.io and crt.sh, checks
-whether they serve a Bulgarian (/bg) page, classifies them and prints a report.
-It NEVER writes to feed/.
+Two uses:
+  * detectopod.py calls detector_hits() on every run while the campaign is active and adds
+    the domains with a STRONG signal (see strong_signal) to the feed.
+  * Run directly, it is a read-only trial that also queries crt.sh and probes /bg/:
 
     python detection/campaigns.py --days 30 --probe
 
@@ -29,14 +30,24 @@ ACTIVE_UNTIL = datetime.date(2027, 5, 31)
 # euro-vision, eurovision, evrovizia/evroviziya/eurovizija, common typos, 2027 context.
 # (?<!n) keeps "neurovision" (eye clinics etc.) out.
 NAME_RE = re.compile(r'(?<!n)(euro|evro)-?vi[sz]i(on|ya|a|ja|q)|eurovison|eurovisiion'
-                     r'|burgas-?2027|esc-?2027')
+                     r'|burgas-?(20)?27|esc-?2027')
+
+# Host city + year in the name: burgas27, burgas-27, burgas2027 (posti-burgas27.com ...).
+BURGAS_RE = re.compile(r'burgas-?(20)?27')
+# "Ticket(s)" / "seats" in the languages of the contest's audience: EN, BG (latin), IT, ES/PT,
+# FR, DE, NL, PL/CZ, EL (latin), SV/NO/DA, FI, HU.
+TICKET_RE = re.compile(r'ticket|bilet|bigliett|posti|entrada|bilhete|billet|karten|eintritt|kaartje'
+                       r'|vstupenk|eisitiri|biljett|billett|lippu|liput|jegy')
 
 # Legitimate sites (and all their sub-domains).
 # The only official ticket sale is eurovision.com/tickets; eurovision2027.bg is BNT's site.
-ALLOWLIST = ('eurovision.tv', 'eurovision.com', 'eurovision.de', 'eurovisionworld.com', 'wiwibloggs.com',
-             'eurovoix.com', 'escxtra.com', 'bnt.bg', 'eurovision2027.bg')
+ALLOWLIST = ('eurovision.tv', 'eurovision.com', 'eurovision.net', 'eurovision.de', 'eurovision.is',
+             'eurovisionworld.com', 'wiwibloggs.com', 'eurovoix.com', 'escxtra.com', 'bnt.bg',
+             'eurovision2027.bg', 'ebu.ch', 'eurovisionservices.com', 'eurovision-highway.tv')
+# Platforms where anyone gets a sub-domain (fan blogs) or that proxy other sites: never flagged.
+IGNORED_PLATFORMS = ('blogspot.com', 'tumblr.com', 'wordpress.com', 'translate.goog', 'cdn.cloudflare.net')
 
-URLSCAN_TERMS = ('eurovision', 'euro-vision', 'evrovizi', 'eurovizi', 'burgas2027', 'esc2027')
+URLSCAN_TERMS = ('eurovision', 'euro-vision', 'evrovizi', 'eurovizi', 'burgas2027', 'burgas27', 'esc2027')
 CRTSH_PATTERNS = ('%eurovision%', '%euro-vision%', '%evrovizi%', '%eurovizi%', '%burgas2027%')
 
 BG_PATH_RE = re.compile(r'(^|/)(bg|bg-bg|bul)(/|$)', re.I)
@@ -59,6 +70,41 @@ def is_bg_url(url):
     """True when the URL points at a Bulgarian-language page (/bg/, /bg-bg/, ?lang=bg ...)."""
     p = urlparse(url or '')
     return bool(BG_PATH_RE.search(p.path)) or 'lang=bg' in p.query.lower()
+
+
+def is_ignored_platform(domain):
+    d = normalize_domain(domain)
+    return any(d == p or d.endswith('.' + p) for p in IGNORED_PLATFORMS)
+
+
+def strong_signal(domain, urls=()):
+    """(rule, evidence_url) when a domain is Eurovision-themed AND shows a strong phishing
+    signal, else None. Name-only matches (fan sites, blogs) are not enough."""
+    d = normalize_domain(domain)
+    if not d or is_allowlisted(d) or is_ignored_platform(d) or not matches_name(d):
+        return None
+    bg_url = next((u for u in sorted(urls) if is_bg_url(u)), '')
+    evidence = bg_url or next(iter(sorted(urls)), '')
+    if TICKET_RE.search(d):
+        return 'eurovision: ticket word in name', evidence
+    if BURGAS_RE.search(d):
+        return 'eurovision: burgas 2027 in name', evidence
+    if bg_url:
+        return 'eurovision: /bg page', bg_url
+    return None
+
+
+def detector_hits(session, api_key, days=30):
+    """Strong-signal campaign domains from urlscan.io, for detectopod.py (no crt.sh, no probing)."""
+    hits = []
+    for domain, cand in urlscan_candidates(session, api_key, days).items():
+        found = strong_signal(domain, cand['urls'])
+        if found:
+            rule, evidence = found
+            hits.append({'domain': domain, 'url': evidence, 'rule': rule, 'keywords': ['eurovision'],
+                         'campaign': CAMPAIGN, 'source': 'urlscan.io-campaign',
+                         'analysis': f'{CAMPAIGN} campaign, {rule}' + (f': {evidence}' if evidence else '')})
+    return hits
 
 
 def classify(domain, bg_url):

@@ -4022,7 +4022,8 @@
       "threat_level": "HIGH",
       "confidence": 95,
       "decision": "BLOCK"
-    }
+    },
+    "removed_at": "2026-11-07"
   },
   {
     "domain": "euro-vision.org",
@@ -4187,6 +4188,82 @@
       "confidence": 90,
       "decision": "BLOCK",
       "rule": "brand-domain-in-path"
+    }
+  },
+  {
+    "domain": "posti-burgas27.com",
+    "score": 100,
+    "detected_at": "2026-12-15T17:45:34.737156",
+    "source": "manual",
+    "keywords": [
+      "eurovision"
+    ],
+    "campaign": "eurovision-2027",
+    "removed_at": "2026-12-05",
+    "llm_analysis": {
+      "analysis": "Added manually: Eurovision 2027 Burgas ticket phishing reported by the maintainer, taken down on 2026-12-05. Matches the campaign rule \"eurovision: ticket word in name\".",
+      "model": "manual",
+      "timestamp": "2026-12-15T17:45:34.737112",
+      "threat_level": "HIGH",
+      "confidence": 95,
+      "decision": "BLOCK"
+    }
+  },
+  {
+    "domain": "eurovision2027tickets.com",
+    "score": 100,
+    "detected_at": "2026-12-15T17:45:34.737172",
+    "source": "manual",
+    "keywords": [
+      "eurovision"
+    ],
+    "campaign": "eurovision-2027",
+    "removed_at": "2026-12-15",
+    "llm_analysis": {
+      "analysis": "Added manually: Eurovision 2027 Burgas ticket phishing reported by the maintainer, taken down on 2026-12-15. Matches the campaign rule \"eurovision: ticket word in name\".",
+      "model": "manual",
+      "timestamp": "2026-12-15T17:45:34.737112",
+      "threat_level": "HIGH",
+      "confidence": 95,
+      "decision": "BLOCK"
+    }
+  },
+  {
+    "domain": "biglietti-burgas27.com",
+    "score": 100,
+    "detected_at": "2026-12-15T17:45:34.737181",
+    "source": "manual",
+    "keywords": [
+      "eurovision"
+    ],
+    "campaign": "eurovision-2027",
+    "removed_at": "2026-12-15",
+    "llm_analysis": {
+      "analysis": "Added manually: Eurovision 2027 Burgas ticket phishing reported by the maintainer, taken down on 2026-12-15. Matches the campaign rule \"eurovision: ticket word in name\".",
+      "model": "manual",
+      "timestamp": "2026-12-15T17:45:34.737112",
+      "threat_level": "HIGH",
+      "confidence": 95,
+      "decision": "BLOCK"
+    }
+  },
+  {
+    "domain": "tickets-burgas27.com",
+    "score": 100,
+    "detected_at": "2026-12-15T17:45:34.737187",
+    "source": "manual",
+    "keywords": [
+      "eurovision"
+    ],
+    "campaign": "eurovision-2027",
+    "removed_at": "2026-12-15",
+    "llm_analysis": {
+      "analysis": "Added manually: Eurovision 2027 Burgas ticket phishing reported by the maintainer, taken down on 2026-12-15. Matches the campaign rule \"eurovision: ticket word in name\".",
+      "model": "manual",
+      "timestamp": "2026-12-15T17:45:34.737112",
+      "threat_level": "HIGH",
+      "confidence": 95,
+      "decision": "BLOCK"
     }
   }
 ]
