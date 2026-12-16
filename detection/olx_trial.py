@@ -7,7 +7,9 @@ urlscan.io host names that start a label with "olx" and reports two variants:
   A  olx + a delivery/order/payment word + a Bulgarian element (bg, bulgaria)
   B  olx + a delivery/order/payment word (no Bulgarian element needed)
 
-It NEVER writes to feed/.   python detection/olx_trial.py --days 30
+Run directly, it NEVER writes to feed/:   python detection/olx_trial.py --days 30
+
+Variant A is also used by detectopod.py (detector_hits) on every run.
 """
 
 import argparse
@@ -42,6 +44,20 @@ def classify(domain):
         return None
     # the Bulgarian element must come from the rest of the name, not from "olx" itself
     return 'A' if BG_RE.search(d.replace('olx', '')) else 'B'
+
+
+RULE_A = 'olx: delivery/order word + bg in name'
+
+
+def detector_hits(api_key, days=30):
+    """Variant A hosts from urlscan.io, for detectopod.py."""
+    hits = []
+    for domain, info in urlscan_hosts(api_key, days).items():
+        if classify(domain) == 'A':
+            hits.append({'domain': domain, 'url': info['url'], 'rule': RULE_A, 'keywords': ['olx'],
+                         'source': 'urlscan.io-olx',
+                         'analysis': f'OLX-themed host name with a delivery/order word and a Bulgarian element ({RULE_A})'})
+    return hits
 
 
 def urlscan_hosts(api_key, days):

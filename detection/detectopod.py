@@ -8,6 +8,7 @@ import re
 from urllib.parse import urlparse
 from feedlib import FalsePositives, is_dev_host, normalize_domain
 import campaigns
+import olx_trial
 
 # Usage: python detectopod.py [--duration SECONDS] [--sources urlscan]
 
@@ -842,6 +843,13 @@ def scan_domains(duration=None, sources=('urlscan',), dry_run=False):
                 logging.info(f"Campaign {campaigns.CAMPAIGN}: {len(campaign_hits)} strong-signal domain(s)")
             except Exception as e:
                 logging.error(f"Campaign {campaigns.CAMPAIGN} search failed: {e}")
+
+        # OLX is not a monitored brand; only "olx + delivery/order word + bg" names are flagged.
+        try:
+            campaign_hits += olx_trial.detector_hits(URLSCAN_API_KEY, days=30)
+            logging.info(f"OLX rule: {sum(1 for h in campaign_hits if h['source'] == 'urlscan.io-olx')} hit(s)")
+        except Exception as e:
+            logging.error(f"OLX rule search failed: {e}")
     else:
         path_hits = []
         campaign_hits = []

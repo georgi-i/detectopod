@@ -256,6 +256,15 @@ de-duplication and `false_positives.json` such an entry counts as its host (`and
 Run the detector with `--dry-run` (or the `dry_run` input of the workflow) to see what would be
 added without writing the feed.
 
+### OLX Delivery Scams
+
+OLX is not a monitored brand (too many legitimate `olx.*` sites), but host names where a label
+starts with `olx`, that contain a delivery/order/payment word (`deliver`, `order`, `pay`, `ship`,
+`refund`, `sell`, `secure` ...) **and** a Bulgarian element elsewhere in the name (`bg`,
+`bulgaria`) are added, e.g. `olx.bg-delivery.com`, `olx.deliverybg.com`. Official OLX sites
+(`olx.bg`, `olx.pl`, `olx.com.br` ...) are excluded. Without the Bulgarian element most hits
+are Polish/Brazilian OLX phishing, out of scope; `python detection/olx_trial.py` reports both.
+
 ### Temporary Campaign: Eurovision 2027 (Burgas)
 
 `detection/campaigns.py`, active until **2027-05-31**, then it switches itself off. Each run

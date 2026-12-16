@@ -56,6 +56,7 @@ class ScanEndToEnd(unittest.TestCase):
             detectopod.query_urlscan_recent = lambda **kw: []
             detectopod.query_urlscan_paths = lambda **kw: []
             detectopod.campaigns.detector_hits = lambda *a, **kw: []
+            detectopod.olx_trial.detector_hits = lambda *a, **kw: []
             detectopod.OUTPUT_FILE = feed
             feedlib.FALSE_POSITIVES_FILE = fpf
             detectopod.time.sleep = lambda s: None
@@ -371,7 +372,7 @@ class BrandDomainInPath(unittest.TestCase):
 
 
 class PathHitsInScan(unittest.TestCase):
-    def run_scan(self, hits, dry_run=False, campaign_hits=()):
+    def run_scan(self, hits, dry_run=False, campaign_hits=(), olx_hits=()):
         tmp = tempfile.mkdtemp()
         feed = os.path.join(tmp, 'phishing_feed.json')
         fpf = os.path.join(tmp, 'false_positives.json')
@@ -381,8 +382,9 @@ class PathHitsInScan(unittest.TestCase):
             json.dump([{'domain': 'fp.cc'}], f)
         saved = (detectopod.query_urlscan, detectopod.query_urlscan_recent, detectopod.query_urlscan_paths,
                  detectopod.OUTPUT_FILE, feedlib.FALSE_POSITIVES_FILE, detectopod.time.sleep,
-                 detectopod.campaigns.detector_hits)
+                 detectopod.campaigns.detector_hits, detectopod.olx_trial.detector_hits)
         detectopod.campaigns.detector_hits = lambda *a, **kw: list(campaign_hits)
+        detectopod.olx_trial.detector_hits = lambda *a, **kw: list(olx_hits)
         detectopod.query_urlscan = lambda kw, max_results=0: []
         detectopod.query_urlscan_recent = lambda **kw: []
         detectopod.query_urlscan_paths = lambda **kw: hits
@@ -393,7 +395,7 @@ class PathHitsInScan(unittest.TestCase):
         finally:
             (detectopod.query_urlscan, detectopod.query_urlscan_recent, detectopod.query_urlscan_paths,
              detectopod.OUTPUT_FILE, feedlib.FALSE_POSITIVES_FILE, detectopod.time.sleep,
-             detectopod.campaigns.detector_hits) = saved
+             detectopod.campaigns.detector_hits, detectopod.olx_trial.detector_hits) = saved
         with open(feed) as f:
             return json.load(f), returned
 
@@ -423,6 +425,14 @@ class PathHitsInScan(unittest.TestCase):
         self.assertEqual(added['campaign'], 'eurovision-2027')
         self.assertEqual(added['llm_analysis']['rule'], 'eurovision: ticket word in name')
         self.assertEqual(added['llm_analysis']['decision'], 'BLOCK')
+
+    def test_olx_hit_is_added(self):
+        hit = {'domain': 'olx.bg-delivery.com', 'url': 'https://olx.bg-delivery.com/', 'rule': olx_trial.RULE_A,
+               'keywords': ['olx'], 'source': 'urlscan.io-olx', 'analysis': 'x'}
+        feed, _ = self.run_scan([], olx_hits=[hit])
+        self.assertEqual(feed[-1]['domain'], 'olx.bg-delivery.com')
+        self.assertEqual(feed[-1]['llm_analysis']['rule'], olx_trial.RULE_A)
+        self.assertNotIn('campaign', feed[-1])
 
     def test_entry_with_path_counts_as_its_host(self):
         # second run: the stored 'andoi.cc/mvr.bg/bg/' must not be added again
