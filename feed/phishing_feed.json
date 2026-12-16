@@ -4285,5 +4285,22 @@
       "rule": "eurovision: burgas 2027 in name"
     },
     "campaign": "eurovision-2027"
+  },
+  {
+    "domain": "olx.econt.icu",
+    "score": 100,
+    "detected_at": "2026-12-16T12:38:20.479646",
+    "source": "manual",
+    "keywords": [
+      "econt"
+    ],
+    "llm_analysis": {
+      "analysis": "Added manually: OLX-themed Econt courier phishing (olx.<econt domain>), reported by the maintainer.",
+      "model": "manual",
+      "timestamp": "2026-12-16T12:38:20.479629",
+      "threat_level": "HIGH",
+      "confidence": 95,
+      "decision": "BLOCK"
+    }
   }
 ]
