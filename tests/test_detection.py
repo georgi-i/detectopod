@@ -14,6 +14,7 @@ import llm_analyzer  # noqa: E402
 import rules  # noqa: E402
 import siblings  # noqa: E402
 import campaigns  # noqa: E402
+import olx_trial  # noqa: E402
 
 
 class FalsePositiveMatching(unittest.TestCase):
@@ -431,6 +432,19 @@ class PathHitsInScan(unittest.TestCase):
         self.assertEqual(detectopod.brand_path('https://andoi.cc/mvr.bg/bg/?__eat=54c5'), ('mvr.bg', 'andoi.cc/mvr.bg/bg/'))
         self.assertEqual(detectopod.brand_path('https://andoi.cc/mvr.bg'), ('mvr.bg', 'andoi.cc/mvr.bg/'))
         self.assertEqual(detectopod.brand_path('https://x.top/a/b/mvr.bg/bg/fines'), ('mvr.bg', 'x.top/a/b/mvr.bg/bg/'))
+
+
+class OlxTrial(unittest.TestCase):
+    def test_variants(self):
+        expected = {'olx.bg-delivery.com': 'A', 'olx.deliverybg.com': 'A',
+                    'olx.ordersell-id775289014.cfd': 'B', 'olx.ordersell-id2177432.click': 'B',
+                    'olx-bulgaria-payment.top': 'A',
+                    'olx.econt.icu': None,                 # no delivery/order word
+                    'olx.bg': None, 'help.olx.bg': None,   # the real sites
+                    'www.olx.com.br': None, 'olx.ro': None,
+                    'golx-order.com': None}                # olx not at a label start
+        for d, v in expected.items():
+            self.assertEqual(olx_trial.classify(d), v, d)
 
 
 if __name__ == '__main__':
