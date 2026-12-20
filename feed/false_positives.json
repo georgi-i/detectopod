@@ -535,5 +535,11 @@
     "subdomains": false,
     "reason": "manual (workflow)",
     "added_at": "2026-11-16T23:51:38.859623"
+  },
+  {
+    "domain": "bytovye-uslugi-pervomajskaja-ulitsa.clients.site",
+    "subdomains": false,
+    "reason": "manual (workflow)",
+    "added_at": "2026-12-20T20:08:17.384321"
   }
 ]
