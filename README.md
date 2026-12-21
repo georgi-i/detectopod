@@ -29,9 +29,9 @@ Detectopod identifies phishing domains that:
 
 <!-- STATS_START -->
 ```
-Total Domains Detected: 306
-Last Scan: 2026-12-15 17:53:22 UTC
-Domains Processed: 2,166
+Total Domains Detected: 313
+Last Scan: 2026-12-21 20:58:57 UTC
+Domains Processed: 2,099
 Detection Rate: 0.0%
 ```
 <!-- STATS_END -->
