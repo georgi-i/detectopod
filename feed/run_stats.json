@@ -1,7 +1,7 @@
 {
-  "domains_scanned": 2099,
-  "phishing_found": 1,
-  "elapsed_time": 131.0,
-  "timestamp": "2026-12-21T20:58:57.773120",
-  "last_run": "2026-12-21 20:58:57 UTC"
+  "domains_scanned": 2165,
+  "phishing_found": 0,
+  "elapsed_time": 148.8,
+  "timestamp": "2026-12-28T22:14:35.955735",
+  "last_run": "2026-12-28 22:14:35 UTC"
 }
